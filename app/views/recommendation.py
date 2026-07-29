@@ -302,11 +302,13 @@ if result:
         
         def clean_error_msg(err: str) -> str:
             err = str(err)
+            prefix = ""
             if "RESOURCE_EXHAUSTED" in err or "429" in err:
-                return "429 RESOURCE EXHAUSTED: Kuota API Gemini Anda telah habis (Limit harian tercapai)."
-            if len(err) > 200:
-                return err[:197] + "..."
-            return err
+                prefix = "429 RESOURCE EXHAUSTED (Limit Harian / IP Rate Limit).\n\nDetail Asli: "
+            
+            if len(err) > 400:
+                return prefix + err[:397] + "..."
+            return prefix + err
         
         st.divider()
         st.markdown("#### 1. Pembuatan Meal Plan (AI)")
