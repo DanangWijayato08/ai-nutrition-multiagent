@@ -1,0 +1,25 @@
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+venv/
+.venv/
+env/
+
+.env
+
+.vscode/
+.idea/
+
+# Database & runtime artifacts (can be regenerated)
+runtime/*.sqlite3
+runtime/*.db
+*.sqlite3
+*.log
+
+# ChromaDB vector store (rebuild with: python build_vector_db.py)
+vector_db/
+
+.DS_Store
+Thumbs.db
