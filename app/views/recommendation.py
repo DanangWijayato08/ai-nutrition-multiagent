@@ -275,7 +275,25 @@ if result:
 
     with st.expander("&#x1F527;  Alur teknis dan metadata token"):
         st.markdown("**Alur Kerja Sistem (Workflow):**")
-        st.code(meta.get("workflow", ""), language="text")
+        workflow_str = meta.get("workflow", "")
+        if workflow_str:
+            steps = [s.strip() for s in workflow_str.split("->")]
+            html_steps = []
+            for step in steps:
+                label = step.replace('_', ' ').title()
+                html_steps.append(
+                    f'<div style="background: var(--mint); color: white; padding: 6px 14px; '
+                    f'border-radius: 20px; font-size: 0.85rem; font-weight: 600; '
+                    f'display: inline-block; box-shadow: var(--shadow-sm);">{label}</div>'
+                )
+            
+            arrow = '<span style="color: var(--mint); font-size: 1.2rem; margin: 0 6px;">→</span>'
+            flow_html = f'<div style="display: flex; flex-wrap: wrap; align-items: center; ' \
+                        f'background: var(--white); padding: 16px; border-radius: var(--radius-md); ' \
+                        f'border: 1px solid var(--line); margin-top: 8px; margin-bottom: 16px;">' + arrow.join(html_steps) + '</div>'
+            st.markdown(flow_html, unsafe_allow_html=True)
+        else:
+            st.info("Workflow info not available.")
         
         st.markdown(f"**Jumlah kandidat makanan yang diretrieve:** `{meta.get('retrieval_count', 0)}` items")
         
