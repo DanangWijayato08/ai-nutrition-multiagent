@@ -29,7 +29,7 @@ except ImportError:  # pragma: no cover - handled as an unavailable service
     genai = None  # type: ignore[assignment]
     types = None  # type: ignore[assignment]
 
-load_dotenv()
+load_dotenv(override=True)
 logger = logging.getLogger(__name__)
 
 
@@ -58,7 +58,8 @@ class GeminiService:
 
     # Fallback used only when GEMINI_MODEL env var is absent.
     # Override this via GEMINI_MODEL in .env (see .env.example).
-    DEFAULT_MODEL = "gemini-3-flash-preview"
+    # Available models (July 2026): gemini-3.5-flash, gemini-3.6-flash, gemini-3.5-flash-lite
+    DEFAULT_MODEL = "gemini-3.5-flash"
 
     def __init__(self, api_key: Optional[str] = None, model: Optional[str] = None) -> None:
         self.api_key = api_key or os.getenv("GEMINI_API_KEY", "").strip()

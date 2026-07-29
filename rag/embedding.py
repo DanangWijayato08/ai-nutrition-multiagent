@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from typing import Any
 
 
 class FoodEmbedding:
@@ -18,5 +19,5 @@ class FoodEmbedding:
             encode_kwargs={"normalize_embeddings": True},
         )
 
-    def get_embedding_model(self):
+    def get_embedding_model(self) -> Any:
         return self.embedding

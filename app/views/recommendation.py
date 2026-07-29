@@ -2,12 +2,6 @@ from __future__ import annotations
 
 import json
 import logging
-from pathlib import Path
-import sys
-
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.insert(0, str(PROJECT_ROOT))
 
 import streamlit as st
 
@@ -159,6 +153,20 @@ if result:
     totals = result["totals"]
     budget = result["budget"]
     evaluation = result["evaluation"]
+    meta = result.get("meta", {})
+
+    # Alert if fallback was used
+    meal_meta = meta.get("meal_generation", {})
+    if meal_meta.get("generation_source") == "fallback_after_error":
+        st.warning(
+            "**Menggunakan Menu Cadangan (Offline Mode)**\n\n"
+            "Terdapat kendala saat menghubungi server AI (kuota habis / model tidak valid). "
+            "Sistem secara otomatis mengaktifkan mode *fallback* sehingga Anda tetap mendapatkan "
+            "rekomendasi diet yang dihitung secara matematis sesuai target nutrisi Anda. "
+            "Untuk menggunakan AI kembali, silakan buat rekomendasi baru (tombol **Buat Rekomendasi**).",
+            icon="⚠️"
+        )
+
 
     # Metric Cards
     st.markdown(
@@ -266,4 +274,42 @@ if result:
     )
 
     with st.expander("&#x1F527;  Alur teknis dan metadata token"):
-        st.json(result["meta"])
+        st.markdown("**Alur Kerja Sistem (Workflow):**")
+        st.code(meta.get("workflow", ""), language="text")
+        
+        st.markdown(f"**Jumlah kandidat makanan yang diretrieve:** `{meta.get('retrieval_count', 0)}` items")
+        
+        meal_meta = meta.get("meal_generation", {})
+        price_meta = meta.get("price_generation", {})
+        
+        def clean_error_msg(err: str) -> str:
+            err = str(err)
+            if "RESOURCE_EXHAUSTED" in err or "429" in err:
+                return "429 RESOURCE EXHAUSTED: Kuota API Gemini Anda telah habis (Limit harian tercapai)."
+            if len(err) > 200:
+                return err[:197] + "..."
+            return err
+        
+        st.divider()
+        st.markdown("#### 1. Pembuatan Meal Plan (AI)")
+        if meal_meta.get("generation_source") == "fallback_after_error":
+            st.error(f"**Gagal memanggil AI.** Sistem menggunakan algoritma fallback.\n\n**Pesan Error:**\n`{clean_error_msg(meal_meta.get('warning', 'Unknown Error'))}`")
+        else:
+            st.success(f"Berhasil menggunakan model: **{meal_meta.get('model', 'Unknown')}**")
+            m1, m2, m3 = st.columns(3)
+            m1.metric("Prompt Tokens", meal_meta.get("prompt_tokens", 0))
+            m2.metric("Output Tokens", meal_meta.get("output_tokens", 0))
+            m3.metric("Total Tokens", meal_meta.get("total_tokens", 0))
+
+        st.divider()
+        st.markdown("#### 2. Estimasi Harga")
+        if price_meta.get("generation_source") == "cache_only":
+            st.info("⚡ Seluruh harga diambil dari Cache Lokal (SQLite). Tidak ada pemanggilan AI baru.")
+        elif price_meta.get("generation_source") == "fallback_after_error":
+            st.error(f"**Gagal memanggil AI.** Sistem menggunakan heuristik harga statis.\n\n**Pesan Error:**\n`{clean_error_msg(price_meta.get('warning', 'Unknown Error'))}`")
+        else:
+            st.success(f"Harga baru diestimasi menggunakan model: **{price_meta.get('model', 'Unknown')}**")
+            p1, p2, p3 = st.columns(3)
+            p1.metric("Prompt Tokens", price_meta.get("prompt_tokens", 0))
+            p2.metric("Output Tokens", price_meta.get("output_tokens", 0))
+            p3.metric("Total Tokens", price_meta.get("total_tokens", 0))

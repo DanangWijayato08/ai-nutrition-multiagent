@@ -12,17 +12,18 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-os.environ["GEMINI_API_KEY"] = ""
-os.environ["USE_VECTOR_DB"] = "false"
-
 from agents.supervisor_agent import SupervisorAgent  # noqa: E402
 from services.price_cache import PriceCache  # noqa: E402
 from services.recommendation_store import RecommendationStore  # noqa: E402
 
+# Override after imports so python-dotenv's load_dotenv(override=True) does not restore .env values.
+os.environ["GEMINI_API_KEY"] = ""
+os.environ["USE_VECTOR_DB"] = "false"
+
 
 class OfflineWorkflowTest(unittest.TestCase):
     def test_recommendation_survives_without_gemini(self) -> None:
-        with tempfile.TemporaryDirectory() as directory:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as directory:
             supervisor = SupervisorAgent()
             supervisor.price_agent.cache = PriceCache(Path(directory) / "prices.sqlite3")
             supervisor.store = RecommendationStore(Path(directory) / "recommendations.sqlite3")

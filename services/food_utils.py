@@ -141,14 +141,17 @@ def heuristic_price_idr(food: Dict[str, Any], city: str = "Indonesia") -> int:
     return max(2_000, int(round(base / 500.0) * 500))
 
 
-def food_emoji(food_name: str) -> str:
-    food = {"name": food_name, "calories": 100, "proteins": 5, "fat": 1, "carbohydrate": 10}
-    category = infer_food_category(food)
-    return {
-        "protein": "🍗",
-        "carbohydrate": "🍚",
-        "vegetable": "🥬",
-        "fruit": "🍎",
-        "beverage": "🥤",
-        "other": "🥗",
-    }[category]
+FOOD_EMOJI_MAP = {
+    "protein": "🍗",
+    "carbohydrate": "🍚",
+    "vegetable": "🥬",
+    "fruit": "🍎",
+    "beverage": "🥤",
+    "other": "🥗",
+}
+
+
+def food_emoji(food_name: str, category: str | None = None) -> str:
+    if category is None:
+        category = infer_food_category({"name": food_name, "calories": 100, "proteins": 5, "fat": 1, "carbohydrate": 10})
+    return FOOD_EMOJI_MAP.get(category, "🥗")

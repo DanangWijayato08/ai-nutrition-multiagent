@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import functools
 from pathlib import Path
 from typing import Any, Dict, List
 
@@ -22,18 +23,23 @@ class FoodDataLoader:
     def __init__(self, file_path: str | Path = FOOD_DATA_PATH) -> None:
         self.file_path = Path(file_path)
 
-    def load_dataframe(self) -> pd.DataFrame:
-        if not self.file_path.exists():
-            raise FileNotFoundError(f"Food dataset not found: {self.file_path}")
-        dataframe = pd.read_excel(self.file_path)
-        missing = self.REQUIRED_COLUMNS.difference(dataframe.columns)
-        if missing:
-            raise ValueError(f"Food dataset is missing columns: {sorted(missing)}")
-        dataframe = dataframe.copy()
+    @staticmethod
+    @functools.lru_cache(maxsize=2)
+    def _read_excel(file_path_str: str) -> pd.DataFrame:
+        dataframe = pd.read_excel(file_path_str)
         for column in ("calories", "proteins", "fat", "carbohydrate"):
             dataframe[column] = pd.to_numeric(dataframe[column], errors="coerce").fillna(0.0)
         dataframe["name"] = dataframe["name"].astype(str).str.strip()
         return dataframe
+
+    def load_dataframe(self) -> pd.DataFrame:
+        if not self.file_path.exists():
+            raise FileNotFoundError(f"Food dataset not found: {self.file_path}")
+        dataframe = self._read_excel(str(self.file_path.resolve()))
+        missing = self.REQUIRED_COLUMNS.difference(dataframe.columns)
+        if missing:
+            raise ValueError(f"Food dataset is missing columns: {sorted(missing)}")
+        return dataframe.copy()
 
     def load_records(self, healthy_only: bool = True) -> List[Dict[str, Any]]:
         records: List[Dict[str, Any]] = []
@@ -52,7 +58,7 @@ class FoodDataLoader:
             records.append(record)
         return records
 
-    def load_documents(self):
+    def load_documents(self) -> List[Any]:
         if Document is None:
             raise ImportError("langchain-core is required to build the vector database.")
         documents = []
